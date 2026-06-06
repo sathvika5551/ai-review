@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Powered Code Review</title>
+<style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h1 { color: #222; }
+    h2 { color: #333; margin-top: 25px; }
+    pre { background: #f4f4f4; padding: 10px; border-radius: 5px; overflow-x: auto; white-space: pre-wrap; }
+    .error { color: red; }
+    .warning { color: orange; }
+    .info { color: green; }
+    input[type="file"] { margin-bottom: 10px; }
+    button { padding: 5px 15px; margin-top: 5px; }
+    .report-box { border: 1px solid #ccc; border-radius: 5px; padding: 10px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+<h1>AI Powered Code Review</h1>
+
+<form method="post" enctype="multipart/form-data">
+    <input type="file" name="file" accept=".py" multiple required>
+    <button type="submit">Review Code</button>
+</form>
+
+{% if pylint_report %}
+<h2>Pylint Report</h2>
+<div class="report-box info">
+<pre>{{ pylint_report }}</pre>
+</div>
+{% endif %}
+
+{% if bandit_report %}
+<h2>Bandit Security Report</h2>
+<div class="report-box warning">
+<pre>{{ bandit_report }}</pre>
+</div>
+{% endif %}
+
+{% if ai_result %}
+<h2>AI Review (Offline)</h2>
+<div class="report-box info">
+<pre>{{ ai_result }}</pre>
+</div>
+{% endif %}
+</body>
+</html>
