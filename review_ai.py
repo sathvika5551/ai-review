@@ -1,6 +1,9 @@
 import subprocess
+import sys
 import re
 from collections import Counter
+
+PYTHON_EXECUTABLE = sys.executable
 
 # -------------------------
 # PYLINT
@@ -8,7 +11,7 @@ from collections import Counter
 def run_pylint(file_path):
     try:
         result = subprocess.run(
-            ["pylint", file_path],
+            [PYTHON_EXECUTABLE, "-m", "pylint", file_path],
             capture_output=True,
             text=True,
         )
@@ -73,7 +76,7 @@ def group_pylint_messages(pylint_output):
 def run_bandit(file_path):
     try:
         result = subprocess.run(
-            ["bandit", "-r", file_path],
+            [PYTHON_EXECUTABLE, "-m", "bandit", "-r", file_path],
             capture_output=True,
             text=True,
         )

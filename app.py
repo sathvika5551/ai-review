@@ -1,9 +1,10 @@
 from flask import Flask, render_template, request, send_file
 from review_ai import run_pylint, run_bandit, ai_review
 import os
+import tempfile
 import zipfile
 
-UPLOAD_FOLDER = "uploads"
+UPLOAD_FOLDER = os.path.join(tempfile.gettempdir(), "review_ai_uploads")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 app = Flask(__name__)
