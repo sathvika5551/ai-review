@@ -2,3 +2,4 @@ flask
 pylint
 bandit
 openai
+pytest

@@ -1,48 +1,515 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
 <meta charset="UTF-8">
-<title>AI Powered Code Review</title>
-<style>
-    body { font-family: Arial, sans-serif; margin: 20px; }
-    h1 { color: #222; }
-    h2 { color: #333; margin-top: 25px; }
-    pre { background: #f4f4f4; padding: 10px; border-radius: 5px; overflow-x: auto; white-space: pre-wrap; }
-    .error { color: red; }
-    .warning { color: orange; }
-    .info { color: green; }
-    input[type="file"] { margin-bottom: 10px; }
-    button { padding: 5px 15px; margin-top: 5px; }
-    .report-box { border: 1px solid #ccc; border-radius: 5px; padding: 10px; margin-bottom: 20px; }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>CodeInsight AI</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
 </head>
+
 <body>
-<h1>AI Powered Code Review</h1>
 
-<form method="post" enctype="multipart/form-data">
-    <input type="file" name="file" accept=".py" multiple required>
-    <button type="submit">Review Code</button>
-</form>
+<!-- Loading Screen -->
 
-{% if pylint_report %}
-<h2>Pylint Report</h2>
-<div class="report-box info">
-<pre>{{ pylint_report }}</pre>
+<div id="loader">
+
+    <div class="loader-content">
+
+        <div class="spinner-border text-light" role="status">
+        </div>
+
+        <h3 class="mt-4">
+            Analyzing Your Code...
+        </h3>
+
+        <p>
+            Running AI Review, Pylint & Security Analysis
+        </p>
+
+    </div>
+
 </div>
-{% endif %}
 
-{% if bandit_report %}
-<h2>Bandit Security Report</h2>
-<div class="report-box warning">
-<pre>{{ bandit_report }}</pre>
-</div>
-{% endif %}
+<!-- Hero Section -->
 
-{% if ai_result %}
-<h2>AI Review (Offline)</h2>
-<div class="report-box info">
-<pre>{{ ai_result }}</pre>
-</div>
-{% endif %}
+<section class="hero-section">
+
+    <div class="container">
+
+        <div class="row align-items-center">
+
+            <!-- Left Content -->
+
+            <div class="col-lg-6">
+
+                <h1 class="hero-title">
+                    CodeInsight AI
+                </h1>
+
+                <p class="hero-subtitle">
+                    Smart Python Code Review & Security Analysis powered by AI.
+                    Upload your Python files and get instant quality, security,
+                    and optimization suggestions.
+                </p>
+
+                <div class="hero-badges d-flex flex-wrap gap-2 mt-4">
+                    <span>AI + Pylint + Bandit</span>
+                    <span>Private review flow</span>
+                    <span>Download JSON report</span>
+                </div>
+
+                <div class="hero-metrics d-flex flex-wrap gap-3 mt-4">
+                    <div class="metric-pill">
+                        <strong>2× faster</strong>
+                        <span>than manual code review</span>
+                    </div>
+                    <div class="metric-pill">
+                        <strong>3 checks</strong>
+                        <span>Quality, security, AI</span>
+                    </div>
+                    <div class="metric-pill">
+                        <strong>One report</strong>
+                        <span>easy to act on</span>
+                    </div>
+                </div>
+
+                <p class="hero-note mt-4">
+                    Upload Python files and receive code, security, and readability feedback in one pass.
+                </p>
+
+                <div class="hero-pill-list d-flex flex-wrap gap-2 mt-4">
+                    <span>Secure scanning</span>
+                    <span>Actionable fixes</span>
+                    <span>Instant summary</span>
+                </div>
+
+                <div class="hero-preview-panel d-flex flex-wrap gap-3 mt-4">
+                    <div class="preview-pill">
+                        <strong>Preview Metrics</strong>
+                        <p>Score, issues, and security insights before you commit.</p>
+                    </div>
+                    <div class="preview-pill">
+                        <strong>JSON Export</strong>
+                        <p>Download review reports instantly.</p>
+                    </div>
+                    <div class="preview-pill">
+                        <strong>Fast Feedback</strong>
+                        <p>Results appear in a single clean report page.</p>
+                    </div>
+                </div>
+
+                <form method="POST"
+                      enctype="multipart/form-data"
+                      onsubmit="showLoader()">
+
+                    <div class="glass-card mt-4">
+
+                        <label class="form-label mb-3">
+                            Upload Python Files
+                        </label>
+
+                        <input
+                        class="form-control mb-3"
+                        type="file"
+                        name="file"
+                        accept=".py"
+                        multiple
+                        required>
+
+                        <button
+                        class="btn-review w-100"
+                        type="submit">
+
+                            🚀 Review Code
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+            <!-- Right Illustration -->
+
+            <div class="col-lg-6 text-center position-relative">
+
+                <div class="hero-deco-dot hero-deco-dot--top"></div>
+                <div class="hero-deco-dot hero-deco-dot--bottom"></div>
+
+                <div class="hero-overlay-card hero-overlay-card--top">
+                    <strong>Instant AI Review</strong>
+                    <p>Fast code analysis in one upload.</p>
+                </div>
+
+                <div class="hero-image-frame mx-auto">
+                    <img
+                    src="{{ url_for('static', filename='images/ai-illustration.svg') }}"
+                    class="hero-image"
+                    alt="AI Illustration">
+                </div>
+
+                <div class="hero-overlay-card hero-overlay-card--bottom">
+                    <strong>Secure insights</strong>
+                    <p>Powered by Bandit with developer-friendly recommendations.</p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+<section class="container py-5 testimonial-section">
+    <div class="text-center mb-4">
+        <h2 class="section-title">Loved by developers</h2>
+        <p class="section-copy text-light">
+            Engineers and security teams use CodeInsight AI to ship safer Python faster.
+        </p>
+    </div>
+    <div class="row g-4 justify-content-center">
+        <div class="col-md-4">
+            <div class="testimonial-card">
+                <p>“This tool made our Python reviews so much faster. We now catch security flags immediately and fix them before deployment.”</p>
+                <strong>— Alex, Backend Engineer</strong>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="testimonial-card">
+                <p>“The combined Pylint and Bandit report is a life-saver. We get clear feedback and a download-ready report every time.”</p>
+                <strong>— Maya, DevOps Lead</strong>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Process Section -->
+
+<section class="container py-5 process-section">
+
+    <div class="text-center mb-5">
+
+        <h2 class="section-title">
+            How It Works
+        </h2>
+
+        <p class="text-light">
+            Upload your code, let AI inspect it, then apply clear fixes and security recommendations.
+        </p>
+
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-md-4">
+
+            <div class="step-card">
+
+                <div class="step-number">1</div>
+                <h4>Upload Python Files</h4>
+                <p>Choose one or more .py files and submit them in seconds.</p>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-4">
+
+            <div class="step-card">
+
+                <div class="step-number">2</div>
+                <h4>Analyze Smartly</h4>
+                <p>Pylint, Bandit, and AI collaborate to surface quality and security issues.</p>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-4">
+
+            <div class="step-card">
+
+                <div class="step-number">3</div>
+                <h4>Improve Code</h4>
+                <p>Get readable feedback, fix guidance, and confidence scores instantly.</p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- Features Section -->
+
+<section class="container py-5">
+
+    <div class="text-center mb-5">
+
+        <h2 class="section-title">
+            Powerful Features
+        </h2>
+
+        <p class="section-copy text-light">
+            Everything you need to review Python code professionally.
+        </p>
+
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-md-4">
+
+            <div class="feature-card">
+
+                <div class="feature-icon">
+                    <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="bugGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#6366f1" />
+                                <stop offset="100%" stop-color="#9333ea" />
+                            </linearGradient>
+                        </defs>
+                        <circle cx="32" cy="32" r="30" fill="url(#bugGradient)" />
+                        <path d="M24 28h16" stroke="#fff" stroke-width="4" stroke-linecap="round" />
+                        <path d="M24 36h16" stroke="#fff" stroke-width="4" stroke-linecap="round" />
+                        <path d="M20 18l8 10" stroke="#fff" stroke-width="4" stroke-linecap="round" />
+                        <path d="M44 18l-8 10" stroke="#fff" stroke-width="4" stroke-linecap="round" />
+                    </svg>
+                </div>
+
+                <h4>
+                    Bug Detection
+                </h4>
+
+                <p>
+                    Identify syntax issues, logical mistakes and coding errors.
+                </p>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-4">
+
+            <div class="feature-card">
+
+                <div class="feature-icon">
+                    <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="codeGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#a855f7" />
+                                <stop offset="100%" stop-color="#38bdf8" />
+                            </linearGradient>
+                        </defs>
+                        <rect x="12" y="16" width="40" height="32" rx="8" fill="url(#codeGradient)" />
+                        <path d="M24 24l-8 8 8 8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+                        <path d="M40 24l8 8-8 8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </div>
+
+                <h4>
+                    Code Quality
+                </h4>
+
+                <p>
+                    Analyze maintainability and best coding practices.
+                </p>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-4">
+
+            <div class="feature-card">
+
+                <div class="feature-icon">
+                    <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="shieldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#22d3ee" />
+                                <stop offset="100%" stop-color="#7c3aed" />
+                            </linearGradient>
+                        </defs>
+                        <path d="M12 18c0 22 10 28 20 28s20-6 20-28v-6H12v6z" fill="url(#shieldGradient)" stroke="#fff" stroke-width="4" />
+                        <path d="M26 30l8 8 12-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </div>
+
+                <h4>
+                    Security Analysis
+                </h4>
+
+                <p>
+                    Detect vulnerabilities and security risks using Bandit.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- Review Preview -->
+
+<section class="container py-5 preview-section">
+
+    <div class="row align-items-center g-4">
+
+        <div class="col-lg-6">
+
+            <div class="glass-card preview-panel">
+
+                <h2 class="section-title">
+                    Review Preview
+                </h2>
+
+                <p class="section-copy text-light mb-4">
+                    See exactly how the AI review looks, with quality scores, security flags,
+                    and code suggestions presented clearly.
+                </p>
+
+                <div class="preview-metric">
+                    <span>Quality score</span>
+                    <strong>89%</strong>
+                </div>
+
+                <div class="preview-metric">
+                    <span>Security issues</span>
+                    <strong>2 found</strong>
+                </div>
+
+                <div class="preview-tags mt-4">
+                    <span>AI Suggestion</span>
+                    <span>Refactor</span>
+                    <span>Bandit</span>
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-6">
+
+            <div class="preview-code-card">
+
+                <div class="preview-code-header">
+                    <span class="dot dot--green"></span>
+                    <span class="dot dot--yellow"></span>
+                    <span class="dot dot--red"></span>
+                </div>
+
+                <pre><code>def validate_file(filename):
+    return filename.endswith(".py")
+
+
+def analyze(code):
+    if "eval(" in code:
+        return "Risky expression found"
+    return "No issues detected"</code></pre>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- Why Choose Us -->
+
+<section class="container py-5">
+
+    <div class="glass-card text-center">
+
+        <h2 class="section-title mb-4">
+            Why Choose CodeInsight AI?
+        </h2>
+
+        <p>
+            Get AI-powered insights, automated code quality checks,
+            security vulnerability detection, and detailed recommendations
+            in seconds. Designed for developers, students, and teams.
+        </p>
+
+    </div>
+
+</section>
+
+<section class="container py-5 quick-start-section">
+    <div class="glass-card">
+        <div class="text-center mb-4">
+            <h2 class="section-title">Start Your Review</h2>
+            <p class="section-copy text-light">
+                Upload, inspect, and download your secure Python report in three simple steps.
+            </p>
+        </div>
+        <div class="row g-3 quick-start-grid">
+            <div class="col-md-4">
+                <div class="step-box">
+                    <span class="step-number">1</span>
+                    <strong>Upload Files</strong>
+                    <p>Add one or more Python files and submit them for review.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="step-box">
+                    <span class="step-number">2</span>
+                    <strong>Analyze Instantly</strong>
+                    <p>Let AI, Pylint, and Bandit scan your code for issues.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="step-box">
+                    <span class="step-number">3</span>
+                    <strong>Download Report</strong>
+                    <p>Get a JSON report and actionable recommendations.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Footer -->
+
+<footer class="text-center py-4">
+
+    <p>
+        Built with Flask • Pylint • Bandit • AI Analysis
+    </p>
+
+    <p>
+        © 2026 CodeInsight AI. All Rights Reserved.
+    </p>
+
+</footer>
+
+<script>
+
+function showLoader() {
+
+    document.getElementById("loader").style.display = "flex";
+}
+
+</script>
+
 </body>
+
 </html>

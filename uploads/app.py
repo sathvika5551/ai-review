@@ -1,92 +1,117 @@
-from flask import Flask, render_template, request, url_for, jsonify
-from markupsafe import Markup
+from flask import Flask, render_template, request
+from review_ai import run_pylint, run_bandit, ai_review
+from werkzeug.utils import secure_filename
+import os
+import tempfile
+import re
 
-import pickle
-import pandas as pd
-import numpy as np
-from keras.preprocessing.text import Tokenizer
-from keras.preprocessing import sequence
-from keras.models import Model, Sequential, load_model
-import tensorflow as tf
-from tensorflow.keras.models import load_model
-from tensorflow.keras.utils import pad_sequences
-
+UPLOAD_FOLDER = os.path.join(tempfile.gettempdir(), "review_ai_uploads")
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 app = Flask(__name__)
-
-MODEL_PATH ='WORDCNNcyberbullying.h5'
-model = load_model(MODEL_PATH)
- 
-with open('tokenizer.pickle', 'rb') as handle:
-    tokenizer = pickle.load(handle)
+app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 
 
-@app.route('/')
-@app.route('/first') 
-def first():
-	return render_template('first.html')
-@app.route('/login') 
-def login():
-	return render_template('login.html')    
-    
-@app.route('/upload') 
-def upload():
-	return render_template('upload.html') 
-@app.route('/preview',methods=["POST"])
-def preview():
-    if request.method == 'POST':
-        dataset = request.files['datasetfile']
-        df = pd.read_csv(dataset,encoding = 'unicode_escape')
-        # df.set_index('Id', inplace=True)
-        return render_template("preview.html",df_view = df)    
+# =========================
+# SCORE EXTRACTION
+# =========================
+def extract_score(report):
+    match = re.search(r"([\d\.]+)/10", report)
+    return float(match.group(1)) if match else 0
 
-@app.route('/home')
+
+@app.route("/", methods=["GET"])
 def home():
-    return render_template('index.html')
+    return render_template("index.html")
 
 
-labels =  {0: 'Age_Cyberbullying', 1:'Ethnicity_Cyberbullying', 2: 'Gender_Cyberbullying', 
-           3: 'Not_Cyberbullying', 4: 'Other_Cyberbullying', 5: 'Religion_Cyberbullying'}
+@app.route("/", methods=["POST"])
+def review():
 
-@app.route('/predict', methods=['POST'])
-def predict():
-    error = None
-    if request.method == 'POST':
-        # message
-        msg = request.form['message']
-        msg = pd.DataFrame(index=[0], data=msg, columns=['data'])
-        # transform data
-        sequences = tokenizer.texts_to_sequences(msg['data'].astype('U'))
-        new_text = pad_sequences(sequences, maxlen=28)
+    pylint_report = ""
+    bandit_report = ""
+    ai_result = ""
 
-        # model
-        result = model.predict(new_text,batch_size=1,verbose=2)
+    total_files = 0
+    issues_found = 0
+    security_warnings = 0
+    scores = []
 
-# labels =  {3 : 'not_cyberbullying', 2: 'gender_cyberbullying', 5: 'religion_cyberbullying', 
-#            4: 'other_cyberbullying', 0: 'age_cyberbullying', 1: 'ethnicity_cyberbullying'}
-        result = np.argmax(result)
-        print("result:", result)
-        if result == 0:
-            result = 'Age_Cyberbullying'
-        elif result == 1:
-            result = 'Ethnicity_Cyberbullying'
-        elif result == 2:
-            result = 'Gender_Cyberbullying'
-        elif result == 3:
-            result = 'Not_Cyberbullying'
-        elif result == 4:
-            result = 'Other_Cyberbullying'
-        elif result == 5:
-            result = 'Religion_Cyberbullying'
+    files = request.files.getlist("file")
 
-        return render_template('index.html', prediction_value=result)
-    else:
-        error = "Invalid message"
-        return render_template('index.html', error=error)
-    
-@app.route('/chart') 
-def chart():
-	return render_template('chart.html')
+    if not files:
+        return render_template("index.html")
+
+    for uploaded_file in files:
+
+        if uploaded_file.filename.endswith(".py"):
+
+            filename = secure_filename(uploaded_file.filename)
+
+            file_path = os.path.join(
+                app.config["UPLOAD_FOLDER"],
+                filename
+            )
+
+            uploaded_file.save(file_path)
+
+            total_files += 1
+
+            # ================= PYLINT =================
+            pylint_output = run_pylint(file_path)
+
+            pylint_report += (
+                f"\n{'=' * 50}\n"
+                f"FILE: {filename}\n"
+                f"{'=' * 50}\n"
+                f"{pylint_output}\n"
+            )
+
+            # FIX: always append score (DO NOT skip 0)
+            score = extract_score(pylint_output)
+            scores.append(score)
+
+            # FIX: issue count
+            issues_found += len(re.findall(r"[A-Z]\d{4}", pylint_output))
+
+            # ================= BANDIT =================
+            bandit_output = run_bandit(file_path)
+
+            bandit_report += (
+                f"\n{'=' * 50}\n"
+                f"FILE: {filename}\n"
+                f"{'=' * 50}\n"
+                f"{bandit_output}\n"
+            )
+
+            # FIX: security count
+            security_warnings += len(re.findall(r"B\d{3}", bandit_output))
+
+            # ================= AI REVIEW =================
+            with open(file_path, "r", encoding="utf-8") as f:
+                code = f.read()
+
+            ai_result += (
+                f"\n{'=' * 50}\n"
+                f"FILE: {filename}\n"
+                f"{'=' * 50}\n"
+                f"{ai_review(code)}\n"
+            )
+
+    # ================= FINAL SCORE =================
+    avg_score = round(sum(scores) / len(scores), 1) if scores else 0
+
+    return render_template(
+        "review.html",
+        pylint_report=pylint_report,
+        bandit_report=bandit_report,
+        ai_result=ai_result,
+        total_files=total_files,
+        avg_score=avg_score,
+        issues_found=issues_found,
+        security_warnings=security_warnings
+    )
+
 
 if __name__ == "__main__":
     app.run(debug=True)
